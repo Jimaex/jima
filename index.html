@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>جیما بۆ ئاڵوگۆڕی دراو | Jima Currency Exchange</title>
+  <link rel="icon" type="image/jpeg" href="jima.jpg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0B1120;
+      --bg-secondary: #0F172A;
+      --card-bg: rgba(15, 23, 42, 0.78);
+      --card-border: rgba(56, 189, 248, 0.16);
+      --card-hover-border: rgba(56, 189, 248, 0.42);
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --sell-bg: rgba(14, 165, 233, 0.14);
+      --sell-border: rgba(56, 189, 248, 0.35);
+      --sell-text: #38BDF8;
+      --buy-bg: rgba(245, 158, 11, 0.14);
+      --buy-border: rgba(251, 191, 36, 0.35);
+      --buy-text: #FBBF24;
+      --grid-line: rgba(56, 189, 248, 0.055);
+      --map-fill: rgba(56, 189, 248, 0.09);
+      --map-stroke: rgba(56, 189, 248, 0.24);
+    }
+
+    body.light-mode {
+      --bg-primary: #EEF2F6;
+      --bg-secondary: #E2E8F0;
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --card-border: rgba(15, 23, 42, 0.10);
+      --card-hover-border: rgba(2, 132, 199, 0.45);
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --sell-bg: rgba(2, 132, 199, 0.10);
+      --sell-border: rgba(2, 132, 199, 0.30);
+      --sell-text: #0284C7;
+      --buy-bg: rgba(217, 119, 6, 0.10);
+      --buy-border: rgba(217, 119, 6, 0.30);
+      --buy-text: #D97706;
+      --grid-line: rgba(15, 23, 42, 0.05);
+      --map-fill: rgba(2, 132, 199, 0.08);
+      --map-stroke: rgba(2, 132, 199, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .arabic-text {
+      font-family: 'Noto Sans Arabic', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Multi-layered Global FX Network Background */
+    .fx-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(14, 165, 233, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 22%, rgba(245, 158, 11, 0.12), transparent 40%),
+        radial-gradient(circle at 50% 88%, rgba(56, 189, 248, 0.12), transparent 50%),
+        linear-gradient(160deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+    }
+
+    .fx-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(70px);
+      opacity: 0.45;
+      animation: floatOrb 16s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, -25px) scale(1.08); }
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -120; }
+    }
+
+    .network-arc {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 8s linear infinite;
+    }
+
+    /* Glass Cards */
+    .glass-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .rate-card:hover {
+      border-color: var(--card-hover-border);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -8px rgba(2, 132, 199, 0.18);
+    }
+
+    /* Circular Flags: Edge-to-Edge Fill */
+    .flag-circle {
+      width: 52px;
+      height: 52px;
+      min-width: 52px;
+      min-height: 52px;
+      border-radius: 9999px;
+      overflow: hidden;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.28), 0 4px 12px rgba(0, 0, 0, 0.25);
+      background: #1e293b;
+      position: relative;
+    }
+
+    .flag-circle-sm {
+      width: 30px;
+      height: 30px;
+      min-width: 30px;
+      min-height: 30px;
+      border-radius: 9999px;
+      overflow: hidden;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 1.5px rgba(148, 163, 184, 0.3);
+      background: #1e293b;
+      vertical-align: middle;
+    }
+
+    .flag-circle svg,
+    .flag-circle img,
+    .flag-circle-sm svg,
+    .flag-circle-sm img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Rate Pill Styling */
+    .pill-sell {
+      background: var(--sell-bg);
+      border: 1px solid var(--sell-border);
+      color: var(--sell-text);
+    }
+
+    .pill-buy {
+      background: var(--buy-bg);
+      border: 1px solid var(--buy-border);
+      color: var(--buy-text);
+    }
+
+    .pill-sell:hover, .pill-buy:hover {
+      filter: brightness(1.12);
+    }
+
+    /* Flash Animations on Rate Update */
+    @keyframes flashGreen {
+      0% { background-color: rgba(16, 185, 129, 0.45); }
+      100% { background-color: transparent; }
+    }
+    @keyframes flashRed {
+      0% { background-color: rgba(239, 68, 68, 0.45); }
+      100% { background-color: transparent; }
+    }
+    .flash-up { animation: flashGreen 0.9s ease-out; }
+    .flash-down { animation: flashRed 0.9s ease-out; }
+  
+    /* Floating WhatsApp Widget (Bottom-Right) */
+    .wa-fab {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 45;
+      width: 56px;
+      height: 56px;
+      border-radius: 9999px;
+      background: #25D366;
+      color: #FFFFFF;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 10px 25px rgba(37, 211, 102, 0.35), 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .wa-fab:hover {
+      transform: translateY(-2px) scale(1.04);
+      background: #1EBE5D;
+      box-shadow: 0 14px 30px rgba(37, 211, 102, 0.45), 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .wa-popover {
+      position: fixed;
+      bottom: 88px;
+      right: 20px;
+      z-index: 45;
+      width: 310px;
+      max-width: calc(100vw - 32px);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+
+    /* Admin Modal & Manual Rate Controls */
+    .admin-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .admin-modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 20px;
+    }
+
+
+    /* Payment & Remittance Conveyor Belt */
+    .belt-track-wrap {
+      overflow: hidden;
+      position: relative;
+      width: 100%;
+    }
+
+    @keyframes beltScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .belt-track {
+      display: flex;
+      width: max-content;
+      animation: beltScroll 34s linear infinite;
+    }
+
+    .belt-track-wrap:hover .belt-track {
+      animation-play-state: paused;
+    }
+
+    .belt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 22px;
+      margin-right: 14px;
+      border-radius: 9999px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .belt-icon-slot {
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      min-height: 42px;
+      border-radius: 9999px;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(148, 163, 184, 0.16);
+      border: 1px dashed rgba(148, 163, 184, 0.45);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .belt-icon-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Compact / Zoomed-out Currency Board on Phone Screens */
+    @media (max-width: 639px) {
+      .mobile-rates-board {
+        grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+      }
+      .mobile-rate-row {
+        padding: 7px 10px !important;
+        gap: 8px !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        border-radius: 12px !important;
+      }
+      .mobile-rate-row .flag-circle {
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        min-height: 30px !important;
+      }
+      .mobile-rate-code {
+        font-size: 12px !important;
+        line-height: 1.1 !important;
+      }
+      .mobile-rate-name {
+        font-size: 10px !important;
+        line-height: 1.15 !important;
+      }
+      .mobile-rate-pills {
+        gap: 5px !important;
+        min-width: 0 !important;
+        width: auto !important;
+        flex-shrink: 0;
+      }
+      .mobile-rate-pill {
+        padding: 4px 8px !important;
+        border-radius: 8px !important;
+      }
+      .mobile-pill-label {
+        font-size: 8px !important;
+      }
+      .mobile-pill-val {
+        font-size: 11.5px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Layered Global FX Network Background -->
+  <div class="fx-backdrop" aria-hidden="true">
+    <div class="fx-grid"></div>
+    <div class="ambient-orb w-96 h-96 bg-sky-500/20 -top-16 -left-16"></div>
+    <div class="ambient-orb w-80 h-80 bg-amber-500/15 top-1/3 right-10" style="animation-delay: -5s;"></div>
+
+    <!-- Stylized World Silhouette + FX Routing Arcs converging on Kurdistan/Iraq -->
+    <svg class="absolute inset-0 w-full h-full opacity-80" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice">
+      <!-- Abstract Continental Polygons -->
+      <g fill="var(--map-fill)" stroke="var(--map-stroke)" stroke-width="1">
+        <!-- North America -->
+        <polygon points="140,150 290,120 360,210 310,310 210,330 150,240" />
+        <!-- South America -->
+        <polygon points="320,390 410,420 440,540 370,680 330,610 305,470" />
+        <!-- Europe -->
+        <polygon points="620,140 760,120 800,210 730,255 635,240" />
+        <!-- Africa -->
+        <polygon points="620,285 755,285 815,410 765,590 695,580 650,430 595,360" />
+        <!-- Middle East / Asia -->
+        <polygon points="775,235 1080,145 1230,240 1180,395 980,415 840,340" />
+        <!-- Australia -->
+        <polygon points="1070,510 1210,500 1245,600 1130,630 1065,575" />
+      </g>
+
+      <!-- Intercontinental FX Routing Arcs converging on Erbil/Kurdistan (795, 275) -->
+      <g fill="none" stroke="rgba(56, 189, 248, 0.35)" stroke-width="1.5">
+        <path class="network-arc" d="M 270,220 Q 530,90 795,275" />
+        <path class="network-arc" d="M 675,185 Q 735,190 795,275" />
+        <path class="network-arc" d="M 1110,285 Q 950,190 795,275" />
+        <path class="network-arc" d="M 1150,550 Q 980,410 795,275" />
+        <path class="network-arc" d="M 730,450 Q 765,360 795,275" />
+      </g>
+
+      <!-- Financial Hub Nodes -->
+      <g>
+        <circle cx="270" cy="220" r="4" fill="#38BDF8" />
+        <circle cx="675" cy="185" r="4" fill="#38BDF8" />
+        <circle cx="1110" cy="285" r="4" fill="#38BDF8" />
+        <circle cx="1150" cy="550" r="4" fill="#38BDF8" />
+        <!-- Primary Hub: Kurdistan / Iraq -->
+        <circle cx="795" cy="275" r="12" fill="rgba(245, 158, 11, 0.22)" />
+        <circle cx="795" cy="275" r="5" fill="#F59E0B" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- Main Content Container -->
+  <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+
+    <!-- Top Header Bar -->
+    <header class="glass-panel rounded-2xl px-4 sm:px-6 py-4 mb-6 flex flex-col lg:flex-row items-center justify-between gap-4">
+
+      <!-- Left Controls (Public Display Controls Only) -->
+      <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+        <!-- Language Switcher -->
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-500/25 bg-slate-800/40 text-xs sm:text-sm">
+          <span class="opacity-75" data-i18n="langLabel">Language:</span>
+          <select id="langSelect" onchange="changeLanguage(this.value)" class="bg-transparent font-semibold focus:outline-none cursor-pointer">
+            <option value="en" class="bg-slate-900 text-white">English</option>
+            <option value="ku" class="bg-slate-900 text-white">کوردی</option>
+            <option value="ar" class="bg-slate-900 text-white">العربية</option>
+          </select>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" id="themeBtn" class="px-3 py-1.5 rounded-xl border border-slate-500/25 bg-slate-800/40 hover:bg-sky-500/20 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <span id="themeIcon">☀️</span>
+          <span id="themeText" data-i18n="lightMode">Light</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button onclick="toggleSound()" id="soundBtn" class="px-3 py-1.5 rounded-xl border border-slate-500/25 bg-slate-800/40 hover:bg-sky-500/20 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <span id="soundIcon">🔇</span>
+          <span id="soundText" data-i18n="soundOff">Sound OFF</span>
+        </button>
+
+        <!-- Auto-Feed Simulation Toggle -->
+        <button onclick="toggleLiveFeed()" id="liveBtn" class="px-3 py-1.5 rounded-xl border border-slate-500/25 bg-slate-800/40 hover:bg-emerald-500/20 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <span id="liveDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span data-i18n="autoFeed">Auto-Feed</span>
+        </button>
+
+        <!-- Admin Manual Rate Editor Trigger -->
+        <button type="button" onclick="openAdminModal()" id="adminBtn" class="px-3 py-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span id="adminBtnIcon">🔐</span>
+          <span id="adminBtnText">Admin</span>
+        </button>
+
+      </div>
+
+      <!-- Center Live Date & Digital Clock -->
+      <div class="text-center">
+        <div id="liveDate" class="text-xs sm:text-sm font-semibold tracking-wider text-sky-400 mono-num">2026-12-16</div>
+        <div id="liveTime" class="text-2xl sm:text-3xl font-extrabold tracking-tight mono-num">21:25:49</div>
+      </div>
+
+      <!-- Right Brand Emblem: Jima Currency Exchange -->
+      <div class="flex items-center justify-center">
+        <div id="brandLogoContainer" class="flex items-center gap-3">
+          <!-- Custom SVG Vector Emblem matching Jima Banknotes & Double Swoosh -->
+          <svg class="w-11 h-11 shrink-0" viewBox="0 0 120 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Left Banknote -->
+            <g transform="rotate(-18 35 55)">
+              <rect x="18" y="26" width="32" height="48" rx="2" fill="#FFFFFF" stroke="#0F172A" stroke-width="4.5"/>
+              <circle cx="34" cy="54" r="7" fill="#0F172A"/>
+            </g>
+            <!-- Middle Banknote -->
+            <g transform="rotate(-10 55 50)">
+              <rect x="38" y="18" width="34" height="52" rx="2" fill="#FFFFFF" stroke="#0F172A" stroke-width="4.5"/>
+              <circle cx="55" cy="48" r="8" fill="#0F172A"/>
+            </g>
+            <!-- Front Banknote -->
+            <g transform="rotate(-3 75 45)">
+              <rect x="58" y="12" width="36" height="56" rx="2" fill="#FFFFFF" stroke="#0F172A" stroke-width="4.5"/>
+              <circle cx="76" cy="44" r="9" fill="#0F172A"/>
+            </g>
+            <!-- Upper Swoosh -->
+            <path d="M12 72 C42 92, 92 72, 108 18 C113 38, 95 88, 42 94 C25 96, 15 84, 12 72 Z" fill="#0F172A"/>
+            <!-- Lower Swoosh -->
+            <path d="M22 86 C52 102, 98 84, 114 36 C115 54, 96 96, 48 100 C34 101, 26 94, 22 86 Z" fill="#0F172A"/>
+          </svg>
+          <div class="leading-tight text-right arabic-text" dir="rtl">
+            <div id="brandTitle" class="text-xl font-extrabold tracking-tight text-slate-950">جیما</div>
+            <div id="brandSubtitle" class="text-[11px] font-bold text-slate-700">بۆ ئاڵوگۆڕی دراو</div>
+          </div>
+        </div>
+      </div>
+
+    </header>
+
+    <!-- Top Utility Strip: Featured $100 USD Benchmark + Instant Converter -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+
+      <!-- Featured $100 USD / IQD Benchmark Card -->
+      <div class="lg:col-span-12 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between border-sky-400/30">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2.5">
+            <div id="usdFlagBadge" class="flag-circle-sm"></div>
+            <div>
+              <span class="text-xs uppercase tracking-wider font-bold text-sky-400" data-i18n="benchmarkTitle">$100 USD Benchmark</span>
+              <h2 class="text-base sm:text-lg font-extrabold">100 USD ⇄ IQD</h2>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" data-i18n="liveMarket">LIVE BOARD</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div onclick="copyRate(getIQDRate().sell)" class="pill-sell rounded-xl p-3 cursor-pointer text-center transition">
+            <div class="text-[11px] uppercase tracking-wider font-bold opacity-80" data-i18n="sellLabel">SELL (فرۆشتن)</div>
+            <div id="featuredSell" class="text-xl sm:text-2xl font-extrabold mono-num mt-0.5">168,300</div>
+          </div>
+          <div onclick="copyRate(getIQDRate().buy)" class="pill-buy rounded-xl p-3 cursor-pointer text-center transition">
+            <div class="text-[11px] uppercase tracking-wider font-bold opacity-80" data-i18n="buyLabel">BUY (کڕین)</div>
+            <div id="featuredBuy" class="text-xl sm:text-2xl font-extrabold mono-num mt-0.5">168,200</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Payment & Remittance Conveyor Belt -->
+    <section id="serviceBeltSection" class="glass-panel rounded-2xl py-4 mb-6" aria-label="Supported payment and transfer methods">
+      <div class="belt-track-wrap">
+        <div id="serviceBeltTrack" class="belt-track"></div>
+      </div>
+    </section>
+
+    <!-- Board Controls & Filter Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-2">
+        <span class="text-xs sm:text-sm font-bold uppercase tracking-wider opacity-80" data-i18n="boardHeading">Exchange Rates Board (Per $100 USD)</span>
+        <span class="text-xs opacity-60 hidden sm:inline" data-i18n="clickToCopy">• Click any rate to copy</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input id="searchInput" type="text" oninput="renderBoard()" placeholder="Search currency..." class="px-3 py-1.5 rounded-xl bg-slate-900/60 border border-slate-500/30 text-xs sm:text-sm focus:outline-none focus:border-sky-400" />
+        <div class="flex rounded-xl overflow-hidden border border-slate-500/30 text-xs font-bold">
+          <button id="viewGridBtn" onclick="setViewMode('grid')" class="px-3 py-1.5 bg-sky-500 text-slate-950 transition" data-i18n="gridView">Grid</button>
+          <button id="viewListBtn" onclick="setViewMode('list')" class="px-3 py-1.5 bg-transparent transition" data-i18n="listView">List</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Currency Rates Board Container -->
+    <main id="ratesBoard" class="grid grid-cols-1 md:grid-cols-2 gap-4"></main>
+
+  </div>
+
+    <footer class="mt-8 pb-6 px-4 text-center space-y-2">
+      <div class="text-xs sm:text-sm font-bold mono-num opacity-90">0750 365 4949 - 0750 465 4949</div>
+      <div class="text-xs sm:text-sm font-bold arabic-text opacity-90" dir="rtl">ناونیشان ؛ ھەولێر ؛ بازاڕی لەنگەی نوێ باڵەخانەی E دوکانی ژمارە 9</div>
+      <div class="text-[11px] opacity-60">
+        <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer" class="hover:underline">Rates By Exchange Rate API</a>
+      </div>
+    </footer>
+
+  <!-- Floating WhatsApp Quick Message Widget (+964 750 365 4949) -->
+  <div id="waPopover" class="wa-popover glass-panel hidden flex-col gap-3">
+    <div class="flex items-center justify-between border-b border-slate-500/20 pb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <div>
+          <div class="text-xs font-extrabold tracking-wide">WhatsApp Direct</div>
+          <div class="text-[11px] opacity-75 mono-num">+964 750 365 4949</div>
+        </div>
+      </div>
+      <button type="button" onclick="toggleWaPopover()" class="w-7 h-7 rounded-lg hover:bg-slate-500/20 flex items-center justify-center text-xs font-bold" aria-label="Close WhatsApp box">✕</button>
+    </div>
+
+    <textarea id="waMessageInput" rows="3" placeholder="Write your message here..." class="w-full px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-500/30 text-xs sm:text-sm focus:outline-none focus:border-emerald-400 resize-none"></textarea>
+
+    <button type="button" onclick="sendWhatsAppMessage()" class="w-full py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md">
+      <span>Send on WhatsApp</span>
+      <span>↗</span>
+    </button>
+  </div>
+
+  <button type="button" onclick="toggleWaPopover()" class="wa-fab" title="Message +964 750 365 4949 on WhatsApp" aria-label="Message +964 750 365 4949 on WhatsApp">
+    <svg class="w-7 h-7 fill-current" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 3C8.82 3 3 8.82 3 16c0 2.3.6 4.54 1.74 6.52L3.1 28.9l6.56-1.62A12.93 12.93 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3zm0 23.8c-2.06 0-4.08-.55-5.84-1.6l-.42-.25-3.89.96.98-3.79-.27-.44A10.74 10.74 0 0 1 5.2 16C5.2 10.05 10.05 5.2 16 5.2S26.8 10.05 26.8 16 21.95 26.8 16 26.8zm5.92-8.04c-.32-.16-1.92-.95-2.22-1.06-.3-.11-.52-.16-.74.16-.22.32-.85 1.06-1.04 1.28-.19.22-.38.24-.7.08-.32-.16-1.36-.5-2.59-1.6-.96-.85-1.6-1.91-1.79-2.23-.19-.32-.02-.49.14-.65.14-.14.32-.38.48-.57.16-.19.21-.32.32-.54.11-.22.05-.41-.03-.57-.08-.16-.74-1.79-1.02-2.45-.27-.65-.54-.56-.74-.57h-.63c-.22 0-.57.08-.87.41-.3.32-1.14 1.11-1.14 2.71s1.17 3.15 1.33 3.37c.16.22 2.3 3.51 5.57 4.92.78.34 1.39.54 1.86.69.78.25 1.49.21 2.05.13.63-.09 1.92-.78 2.19-1.54.27-.76.27-1.41.19-1.54-.08-.13-.3-.21-.62-.37z"/>
+    </svg>
+  </button>
+
+  <!-- Admin Login & Manual Exchange Rate Editor Modal -->
+  <div id="adminModalBackdrop" class="admin-backdrop hidden" onclick="handleBackdropClick(event)">
+    <div class="admin-modal glass-panel" onclick="event.stopPropagation()">
+      <!-- Step 1: Login View -->
+      <div id="adminLoginView" class="space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-500/20 pb-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold">Admin Login</h3>
+            <p class="text-xs opacity-70">Sign in to manually edit sell &amp; buy exchange rates</p>
+          </div>
+          <button type="button" onclick="closeAdminModal()" class="w-8 h-8 rounded-lg hover:bg-slate-500/20 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider opacity-75 mb-1">Admin PIN / Passcode</label>
+            <input id="adminPassInput" type="password" autocomplete="current-password" placeholder="Enter admin PIN" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-slate-500/30 text-sm font-semibold focus:outline-none focus:border-amber-400" />
+          </div>
+          <div id="adminLoginError" class="text-xs font-bold text-rose-400 hidden">Incorrect PIN. Please try again.</div>
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl border border-slate-500/30 text-xs sm:text-sm font-bold hover:bg-slate-500/15">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold transition">Unlock Editor</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Step 2: Manual Exchange Rate Editor View -->
+      <div id="adminEditorView" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-500/20 pb-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold">Manual Exchange Rates Editor</h3>
+            <p class="text-xs opacity-70">Changes save to Firebase so everyone sees them live</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="resetManualRatesToApi()" class="px-3 py-1.5 rounded-xl border border-sky-400/35 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-bold transition">Sync Live API</button>
+            <button type="button" onclick="logoutAdmin()" class="px-3 py-1.5 rounded-xl border border-rose-400/35 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold transition">Lock / Logout</button>
+            <button type="button" onclick="closeAdminModal()" class="w-8 h-8 rounded-lg hover:bg-slate-500/20 flex items-center justify-center font-bold">✕</button>
+          </div>
+        </div>
+
+        <div id="adminRateRows" class="space-y-2.5 max-h-[54vh] overflow-y-auto pr-1"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-500/20">
+          <div class="flex items-center gap-2">
+            <label for="newAdminPinInput" class="text-xs font-bold opacity-75">Change PIN:</label>
+            <input id="newAdminPinInput" type="password" placeholder="New PIN" class="w-28 px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-slate-500/30 text-xs font-semibold focus:outline-none focus:border-amber-400" />
+            <button type="button" onclick="saveNewAdminPin()" class="px-2.5 py-1.5 rounded-lg border border-slate-500/30 hover:bg-slate-500/20 text-xs font-bold">Update PIN</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl border border-slate-500/30 text-xs sm:text-sm font-bold hover:bg-slate-500/15">Close</button>
+            <button type="button" onclick="saveManualRates()" class="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs sm:text-sm font-extrabold transition">Save Rates</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-24 right-5 z-50 px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    Copied to clipboard!
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPANY BRANDING (Edit directly in code)
+    // =========================================================================
+    const BRAND_INFO = {
+      title: 'جیما',
+      subtitle: 'بۆ ئاڵوگۆڕی دراو',
+      logoImage: 'logo/jima.jpeg'
+    };
+
+    // =========================================================================
+    // 2. CURRENCY RATES & MANUAL FLAGS
+    // =========================================================================
+    const CURRENCIES = [
+      { code: 'IQD', nameKu: 'دينار',   nameAr: 'دينار عراقي',   nameEn: 'Iraqi Dinar',      sell: 168300,   buy: 168200,   trend: 'up',   flagImage: 'flags/iraq.png' },
+      { code: 'EUR', nameKu: 'يۆرۆ',    nameAr: 'يورو',          nameEn: 'Euro',             sell: 107.15,   buy: 106,      trend: 'up',   flagImage: '' },
+      { code: 'GBP', nameKu: 'پاوەند',  nameAr: 'جنيه إسترليني', nameEn: 'British Pound',    sell: 127.8,    buy: 126.5,    trend: 'down', flagImage: '' },
+      { code: 'TRY', nameKu: 'تورکی',   nameAr: 'ليرة تركية',    nameEn: 'Turkish Lira',     sell: 5070,     buy: 5200,     trend: 'up',   flagImage: '' },
+      { code: 'IRR', nameKu: 'توومەن',  nameAr: 'تومان إيراني',  nameEn: 'Iranian Toman',    sell: 27000000, buy: 30000000, trend: 'down', flagImage: 'flags/iran.png' },
+      { code: 'NOK', nameKu: 'نەرویجی', nameAr: 'كرونة نرويجية', nameEn: 'Norwegian Krone',  sell: 91,       buy: 86,       trend: 'flat', flagImage: '' },
+      { code: 'SEK', nameKu: 'سویدی',   nameAr: 'كرونة سويدية',  nameEn: 'Swedish Krona',    sell: 91,       buy: 87,       trend: 'up',   flagImage: '' },
+      { code: 'JOD', nameKu: 'ئۆردنی',  nameAr: 'دينار أردني',   nameEn: 'Jordanian Dinar',  sell: 68,       buy: 71,       trend: 'flat', flagImage: '' },
+      { code: 'SAR', nameKu: 'سعودی',   nameAr: 'ريال سعودي',    nameEn: 'Saudi Riyal',      sell: 367,      buy: 380,      trend: 'up',   flagImage: 'flags/saudi.png' },
+      { code: 'AED', nameKu: 'ئیماراتی',nameAr: 'درهم إماراتي',  nameEn: 'UAE Dirham',       sell: 360,      buy: 370,      trend: 'flat', flagImage: '' },
+      { code: 'CAD', nameKu: 'کەنەدی',  nameAr: 'دولار كندي',    nameEn: 'Canadian Dollar',  sell: 69,       buy: 67,       trend: 'down', flagImage: 'flags/canada.png' },
+      { code: 'CHF', nameKu: 'سویسری',  nameAr: 'فرنك سويسري',   nameEn: 'Swiss Franc',      sell: 113.5,    buy: 111.8,    trend: 'up',   flagImage: '' },
+      { code: 'AUD', nameKu: 'ئوسترالی',nameAr: 'دولار أسترالي', nameEn: 'Australian Dollar',sell: 65.4,     buy: 63.9,     trend: 'flat', flagImage: '' }
+    ];
+
+    // =========================================================================
+    // 3. MANUAL FLAG RENDERER
+    // =========================================================================
+    function getFlagHTML(currency) {
+      const code = typeof currency === 'string' ? currency : currency.code;
+      const flagImage = typeof currency === 'object' ? currency.flagImage : '';
+
+      if (flagImage && flagImage.trim() !== '') {
+        return `<img src="${flagImage}" alt="${code} flag" />`;
+      }
+
+      switch (code) {
+        case 'USD':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="40" fill="#B22234"/>
+            <path d="M0 4.6h60M0 10.8h60M0 16.9h60M0 23.1h60M0 29.2h60M0 35.4h60" stroke="#FFF" stroke-width="3.1"/>
+            <rect width="26" height="21.5" fill="#3C3B6E"/>
+            <g fill="#FFF">
+              <circle cx="5" cy="4.5" r="1.1"/><circle cx="13" cy="4.5" r="1.1"/><circle cx="21" cy="4.5" r="1.1"/>
+              <circle cx="9" cy="8" r="1.1"/><circle cx="17" cy="8" r="1.1"/>
+              <circle cx="5" cy="11.5" r="1.1"/><circle cx="13" cy="11.5" r="1.1"/><circle cx="21" cy="11.5" r="1.1"/>
+              <circle cx="9" cy="15" r="1.1"/><circle cx="17" cy="15" r="1.1"/>
+              <circle cx="5" cy="18.5" r="1.1"/><circle cx="13" cy="18.5" r="1.1"/><circle cx="21" cy="18.5" r="1.1"/>
+            </g>
+          </svg>`;
+
+        case 'IQD':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="13.33" y="0" fill="#CE1126"/>
+            <rect width="60" height="13.34" y="13.33" fill="#FFFFFF"/>
+            <rect width="60" height="13.33" y="26.67" fill="#000000"/>
+            <text x="30" y="22.8" text-anchor="middle" fill="#007A3D" font-size="7.5" font-weight="800" font-family="Noto Sans Arabic, sans-serif">الله أكبر</text>
+          </svg>`;
+
+        case 'EUR':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="40" fill="#003399"/>
+            <g fill="#FFCC00" transform="translate(30,20)">
+              <circle cx="0" cy="-12" r="1.3"/><circle cx="6" cy="-10.4" r="1.3"/><circle cx="10.4" cy="-6" r="1.3"/>
+              <circle cx="12" cy="0" r="1.3"/><circle cx="10.4" cy="6" r="1.3"/><circle cx="6" cy="10.4" r="1.3"/>
+              <circle cx="0" cy="12" r="1.3"/><circle cx="-6" cy="10.4" r="1.3"/><circle cx="-10.4" cy="6" r="1.3"/>
+              <circle cx="-12" cy="0" r="1.3"/><circle cx="-10.4" cy="-6" r="1.3"/><circle cx="-6" cy="-10.4" r="1.3"/>
+            </g>
+          </svg>`;
+
+        case 'GBP':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="40" fill="#012169"/>
+            <path d="M0,0 L60,40 M60,0 L0,40" stroke="#FFFFFF" stroke-width="7"/>
+            <path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" stroke-width="4"/>
+            <path d="M30,0 V40 M0,20 H60" stroke="#FFFFFF" stroke-width="11"/>
+            <path d="M30,0 V40 M0,20 H60" stroke="#C8102E" stroke-width="6.5"/>
+          </svg>`;
+
+        case 'TRY':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="40" fill="#E30A17"/>
+            <circle cx="24" cy="20" r="9.5" fill="#FFFFFF"/>
+            <circle cx="26.5" cy="20" r="7.6" fill="#E30A17"/>
+            <polygon points="34,20 39.5,21.8 36.1,17.1 36.1,22.9 39.5,18.2" fill="#FFFFFF"/>
+          </svg>`;
+
+        case 'IRR':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="13.33" y="0" fill="#239F40"/>
+            <rect width="60" height="13.34" y="13.33" fill="#FFFFFF"/>
+            <rect width="60" height="13.33" y="26.67" fill="#DA0000"/>
+            <path d="M0 13.33 H60 M0 26.67 H60" stroke="#FFFFFF" stroke-width="1.3" stroke-dasharray="2 1.5"/>
+            <g transform="translate(30,20)" fill="none" stroke="#DA0000" stroke-width="1.4" stroke-linecap="round">
+              <path d="M0 -4.8 V4.8"/>
+              <path d="M-2.2 -3.2 C-4.2 -1.2 -4.2 2.2 -1.2 3.8"/>
+              <path d="M2.2 -3.2 C4.2 -1.2 4.2 2.2 1.2 3.8"/>
+              <path d="M-1.3 -1.8 C-2.2 0 -2 2 0 3.5 C2 2 2.2 0 1.3 -1.8"/>
+            </g>
+          </svg>`;
+
+        case 'NOK':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="40" fill="#BA0C2F"/>
+            <path d="M21 0 V40 M0 20 H60" stroke="#FFFFFF" stroke-width="9"/>
+            <path d="M21 0 V40 M0 20 H60" stroke="#00205B" stroke-width="5"/>
+          </svg>`;
+
+        case 'SEK':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="40" fill="#006AA7"/>
+            <path d="M21 0 V40 M0 20 H60" stroke="#FECC02" stroke-width="7.5"/>
+          </svg>`;
+
+        case 'JOD':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="13.33" y="0" fill="#000000"/>
+            <rect width="60" height="13.34" y="13.33" fill="#FFFFFF"/>
+            <rect width="60" height="13.33" y="26.67" fill="#007A3D"/>
+            <polygon points="0,0 28,20 0,40" fill="#CE1126"/>
+            <circle cx="9.5" cy="20" r="2.3" fill="#FFFFFF"/>
+          </svg>`;
+
+        case 'SAR':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="40" fill="#006C35"/>
+            <text x="30" y="19" text-anchor="middle" fill="#FFFFFF" font-size="6.2" font-weight="700" font-family="Noto Sans Arabic, sans-serif">لا إله إلا الله محمد رسول الله</text>
+            <path d="M17 26.5 H42 L44 25.3 L42 27.6 H17 Z" fill="#FFFFFF"/>
+            <rect x="41.5" y="24.5" width="1.3" height="4.2" fill="#FFFFFF"/>
+          </svg>`;
+
+        case 'AED':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="13.33" y="0" fill="#00732F"/>
+            <rect width="60" height="13.34" y="13.33" fill="#FFFFFF"/>
+            <rect width="60" height="13.33" y="26.67" fill="#000000"/>
+            <rect width="15" height="40" x="0" y="0" fill="#FF0000"/>
+          </svg>`;
+
+        case 'CAD':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="15" height="40" x="0" fill="#D80621"/>
+            <rect width="30" height="40" x="15" fill="#FFFFFF"/>
+            <rect width="15" height="40" x="45" fill="#D80621"/>
+            <path d="M30 9 L32.5 15 L37.5 14 L34.5 19.5 L38 22 L31.2 22.5 L31.2 29 H28.8 L28.8 22.5 L22 22 L25.5 19.5 L22.5 14 L27.5 15 Z" fill="#D80621"/>
+          </svg>`;
+
+        case 'CHF':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="40" fill="#DA291C"/>
+            <rect x="26" y="9" width="8" height="22" fill="#FFFFFF"/>
+            <rect x="19" y="16" width="22" height="8" fill="#FFFFFF"/>
+          </svg>`;
+
+        case 'AUD':
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="40" fill="#00008B"/>
+            <rect width="28" height="20" fill="#012169"/>
+            <path d="M0,0 L28,20 M28,0 L0,20" stroke="#FFF" stroke-width="3.5"/>
+            <path d="M0,0 L28,20 M28,0 L0,20" stroke="#C8102E" stroke-width="2"/>
+            <path d="M14,0 V20 M0,10 H28" stroke="#FFF" stroke-width="5.5"/>
+            <path d="M14,0 V20 M0,10 H28" stroke="#C8102E" stroke-width="3.2"/>
+            <circle cx="14" cy="30" r="3" fill="#FFF"/>
+            <circle cx="44" cy="10" r="1.6" fill="#FFF"/>
+            <circle cx="39" cy="18" r="1.6" fill="#FFF"/>
+            <circle cx="49" cy="17" r="1.6" fill="#FFF"/>
+            <circle cx="44" cy="29" r="1.6" fill="#FFF"/>
+          </svg>`;
+
+        default:
+          return `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
+            <rect width="60" height="40" fill="#0284C7"/>
+            <text x="30" y="25" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">${code}</text>
+          </svg>`;
+      }
+    }
+
+    // =========================================================================
+    // 4. UI STATE & TRANSLATIONS
+    // =========================================================================
+    let currentLang = 'en';
+    let isLightMode = false;
+    let soundEnabled = false;
+    let liveFeedInterval = null;
+    let calcMode = 'sell';
+    let viewMode = 'grid';
+
+    const I18N = {
+      en: {
+        langLabel: 'Language:',
+        lightMode: 'Light',
+        darkMode: 'Dark',
+        soundOff: 'Sound OFF',
+        soundOn: 'Sound ON',
+        autoFeed: 'Auto-Feed',
+        benchmarkTitle: '$100 USD Benchmark',
+        liveMarket: 'LIVE BOARD',
+        sellLabel: 'SELL',
+        buyLabel: 'BUY',
+        calcTitle: 'Instant Currency Calculator',
+        sellRate: 'Sell Rate',
+        buyRate: 'Buy Rate',
+        amountLabel: 'Amount',
+        currencyLabel: 'Currency (vs $100 USD)',
+        resultLabel: 'Equivalent Value',
+        boardHeading: 'Exchange Rates Board (Per $100 USD)',
+        clickToCopy: '• Click any rate to copy',
+        gridView: 'Grid',
+        listView: 'List'
+      },
+      ku: {
+        langLabel: 'زمان:',
+        lightMode: 'ڕووناک',
+        darkMode: 'تاریک',
+        soundOff: 'دەنگ کوژاوەیە',
+        soundOn: 'دەنگ کارایە',
+        autoFeed: 'نوێکردنەوەی خۆکار',
+        benchmarkTitle: 'نرخی ١٠٠ دۆلاری ئەمریکی',
+        liveMarket: 'نرخی ڕاستەوخۆ',
+        sellLabel: 'فرۆشتن (SELL)',
+        buyLabel: 'کڕین (BUY)',
+        calcTitle: 'ژمێریاری خێرای دراو',
+        sellRate: 'نرخی فرۆشتن',
+        buyRate: 'نرخی کڕین',
+        amountLabel: 'بڕ',
+        currencyLabel: 'جۆری دراو (بەرامبەر ١٠٠$)',
+        resultLabel: 'بەهای یەکسان',
+        boardHeading: 'خشتەی نرخی دراوەکان (بەرامبەر ١٠٠ دۆلار)',
+        clickToCopy: '• کلیک لە هەر نرخێک بکە بۆ کۆپیکردن',
+        gridView: 'خشتە',
+        listView: 'لیست'
+      },
+      ar: {
+        langLabel: 'اللغة:',
+        lightMode: 'فاتح',
+        darkMode: 'داكن',
+        soundOff: 'الصوت مغلق',
+        soundOn: 'الصوت مفعل',
+        autoFeed: 'تحديث تلقائي',
+        benchmarkTitle: 'سعر صرف ١٠٠ دولار أمريكي',
+        liveMarket: 'مباشر',
+        sellLabel: 'بيع (SELL)',
+        buyLabel: 'شراء (BUY)',
+        calcTitle: 'حاسبة العملات الفورية',
+        sellRate: 'سعر البيع',
+        buyRate: 'سعر الشراء',
+        amountLabel: 'المبلغ',
+        currencyLabel: 'العملة (مقابل ١٠٠$)',
+        resultLabel: 'القيمة المكافئة',
+        boardHeading: 'لوحة أسعار الصرف (لكل ١٠٠ دولار)',
+        clickToCopy: '• انقر على أي سعر للنسخ',
+        gridView: 'شبكة',
+        listView: 'قائمة'
+      }
+    };
+
+    // =========================================================================
+    // 5. CLOCK, THEME, LANGUAGE & SOUND
+    // =========================================================================
+    function updateClock() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+
+      document.getElementById('liveDate').textContent = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('liveTime').textContent = `${hh}:${min}:${ss}`;
+    }
+
+    function changeLanguage(lang) {
+      currentLang = lang;
+      const dict = I18N[lang] || I18N.en;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.getElementById('themeText').textContent = isLightMode ? dict.darkMode : dict.lightMode;
+      document.getElementById('soundText').textContent = soundEnabled ? dict.soundOn : dict.soundOff;
+      renderBoard();
+    }
+
+    function toggleTheme() {
+      isLightMode = !isLightMode;
+      document.body.classList.toggle('light-mode', isLightMode);
+      const dict = I18N[currentLang] || I18N.en;
+      document.getElementById('themeIcon').textContent = isLightMode ? '🌙' : '☀️';
+      document.getElementById('themeText').textContent = isLightMode ? dict.darkMode : dict.lightMode;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const dict = I18N[currentLang] || I18N.en;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundText').textContent = soundEnabled ? dict.soundOn : dict.soundOff;
+      if (soundEnabled) playChime();
+    }
+
+    function playChime() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2000);
+    }
+
+    function copyRate(val) {
+      const formatted = Number(val).toLocaleString('en-US', { maximumFractionDigits: 4 });
+      navigator.clipboard?.writeText(formatted);
+      showToast(`Copied: ${formatted}`);
+    }
+
+    // =========================================================================
+    // 6. RENDERING BOARD, BENCHMARK & CALCULATOR
+    // =========================================================================
+    function formatNum(num) {
+      return Number(num).toLocaleString('en-US', { maximumFractionDigits: 4 });
+    }
+
+    function getIQDRate() {
+      return CURRENCIES.find(c => c.code === 'IQD') || { sell: 168300, buy: 168200 };
+    }
+
+    function renderBrand() {
+      const container = document.getElementById('brandLogoContainer');
+      if (BRAND_INFO.logoImage && BRAND_INFO.logoImage.trim() !== '') {
+        container.innerHTML = `
+          <img src="${BRAND_INFO.logoImage}" alt="Company Logo" class="h-28 sm:h-36 lg:h-40 w-auto max-w-none object-contain select-none transition-transform duration-200 hover:scale-[1.03]" style="filter: drop-shadow(0 8px 22px rgba(251, 191, 36, 0.24)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));" />
+        `;
+      } else {
+        document.getElementById('brandTitle').textContent = BRAND_INFO.title;
+        document.getElementById('brandSubtitle').textContent = BRAND_INFO.subtitle;
+      }
+    }
+
+    function getDisplayName(c) {
+      if (currentLang === 'ku') return c.nameKu || c.nameEn;
+      if (currentLang === 'ar') return c.nameAr || c.nameEn;
+      return `${c.nameKu} • ${c.nameEn}`;
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const gridBtn = document.getElementById('viewGridBtn');
+      const listBtn = document.getElementById('viewListBtn');
+      if (mode === 'grid') {
+        gridBtn.className = 'px-3 py-1.5 bg-sky-500 text-slate-950 transition';
+        listBtn.className = 'px-3 py-1.5 bg-transparent transition';
+      } else {
+        listBtn.className = 'px-3 py-1.5 bg-sky-500 text-slate-950 transition';
+        gridBtn.className = 'px-3 py-1.5 bg-transparent transition';
+      }
+      renderBoard();
+    }
+
+    function renderBoard(flashedCode = null, flashDir = null) {
+      const board = document.getElementById('ratesBoard');
+      const query = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const dict = I18N[currentLang] || I18N.en;
+
+      document.getElementById('usdFlagBadge').innerHTML = getFlagHTML('USD');
+      const iqd = getIQDRate();
+      document.getElementById('featuredSell').textContent = formatNum(iqd.sell);
+      document.getElementById('featuredBuy').textContent = formatNum(iqd.buy);
+
+      const filtered = CURRENCIES.filter(c =>
+        c.code.toLowerCase().includes(query) ||
+        (c.nameKu && c.nameKu.toLowerCase().includes(query)) ||
+        (c.nameAr && c.nameAr.toLowerCase().includes(query)) ||
+        (c.nameEn && c.nameEn.toLowerCase().includes(query))
+      );
+
+      board.className = viewMode === 'grid'
+        ? 'mobile-rates-board grid grid-cols-1 sm:grid-cols-2 gap-4'
+        : 'mobile-rates-board flex flex-col gap-3';
+
+      board.innerHTML = filtered.map(c => {
+        const trendBadge = c.trend === 'up'
+          ? `<span class="text-emerald-400 text-xs font-extrabold">▲</span>`
+          : c.trend === 'down'
+          ? `<span class="text-rose-400 text-xs font-extrabold">▼</span>`
+          : `<span class="text-slate-400 text-xs font-extrabold">●</span>`;
+
+        const flashClass = (flashedCode === c.code)
+          ? (flashDir === 'up' ? 'flash-up' : 'flash-down')
+          : '';
+
+        return `
+          <div class="glass-panel rate-card mobile-rate-row ${flashClass} rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5 sm:gap-3.5 w-full sm:w-auto min-w-0">
+              <div class="flag-circle">${getFlagHTML(c)}</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                  <span class="mobile-rate-code text-lg sm:text-xl font-extrabold tracking-tight">${c.code}</span>
+                  ${trendBadge}
+                </div>
+                <div class="mobile-rate-name text-xs sm:text-sm font-semibold opacity-75 arabic-text truncate">${getDisplayName(c)}</div>
+              </div>
+            </div>
+
+            <div class="mobile-rate-pills grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:min-w-[270px]">
+              <button onclick="copyRate(${c.sell})" class="pill-sell mobile-rate-pill rounded-xl px-3.5 py-2 text-center transition cursor-pointer">
+                <div class="mobile-pill-label text-[10px] uppercase tracking-wider font-extrabold opacity-80">${dict.sellLabel}</div>
+                <div class="mobile-pill-val text-base sm:text-lg font-extrabold mono-num mt-0.5">${formatNum(c.sell)}</div>
+              </button>
+              <button onclick="copyRate(${c.buy})" class="pill-buy mobile-rate-pill rounded-xl px-3.5 py-2 text-center transition cursor-pointer">
+                <div class="mobile-pill-label text-[10px] uppercase tracking-wider font-extrabold opacity-80">${dict.buyLabel}</div>
+                <div class="mobile-pill-val text-base sm:text-lg font-extrabold mono-num mt-0.5">${formatNum(c.buy)}</div>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. CALCULATOR
+    // =========================================================================
+    function populateCalculatorSelect() {
+      const sel = document.getElementById('calcCurrency');
+      if (!sel) return;
+      const prev = sel.value || 'IQD';
+      sel.innerHTML = CURRENCIES.map(c =>
+        `<option value="${c.code}" class="bg-slate-900 text-white">${c.code} — ${c.nameEn}</option>`
+      ).join('');
+      sel.value = CURRENCIES.some(c => c.code === prev) ? prev : CURRENCIES[0]?.code;
+    }
+
+    function setCalcMode(mode) {
+      calcMode = mode;
+      const sellBtn = document.getElementById('calcModeSell');
+      const buyBtn = document.getElementById('calcModeBuy');
+      if (mode === 'sell') {
+        sellBtn.className = 'px-3 py-1 bg-sky-500 text-slate-950 transition';
+        buyBtn.className = 'px-3 py-1 bg-transparent transition';
+      } else {
+        buyBtn.className = 'px-3 py-1 bg-amber-400 text-slate-950 transition';
+        sellBtn.className = 'px-3 py-1 bg-transparent transition';
+      }
+      calculateConversion();
+    }
+
+    function calculateConversion() {
+      const amount = parseFloat(document.getElementById('calcAmount')?.value) || 0;
+      const code = document.getElementById('calcCurrency')?.value;
+      const currency = CURRENCIES.find(c => c.code === code);
+      if (!currency) return;
+
+      const ratePer100 = calcMode === 'sell' ? currency.sell : currency.buy;
+      const converted = (amount / 100) * ratePer100;
+      const resultEl = document.getElementById('calcResult');
+      if (resultEl) resultEl.textContent = `${formatNum(converted)} ${code}`;
+    }
+
+    // =========================================================================
+    // 8. AUTO-FEED LIVE TICKER SIMULATION
+    // =========================================================================
+    function toggleLiveFeed() {
+      const dot = document.getElementById('liveDot');
+      if (liveFeedInterval) {
+        clearInterval(liveFeedInterval);
+        liveFeedInterval = null;
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+        liveFeedInterval = setInterval(() => {
+          const idx = Math.floor(Math.random() * CURRENCIES.length);
+          const item = CURRENCIES[idx];
+          const delta = item.sell > 10000 ? 50 : item.sell > 500 ? 5 : 0.15;
+          const dir = Math.random() > 0.5 ? 1 : -1;
+          item.sell = Number((item.sell + dir * delta).toFixed(2));
+          item.buy = Number((item.buy + dir * delta).toFixed(2));
+          item.trend = dir > 0 ? 'up' : 'down';
+          playChime();
+          renderBoard(item.code, dir > 0 ? 'up' : 'down');
+        }, 3500);
+      }
+    }
+
+    // =========================================================================
+    // LIVE REAL-TIME RATE FETCHING
+    // =========================================================================
+    const LIVE_CONFIG = {
+      enabled: true,
+      apiUrl: 'https://open.er-api.com/v6/latest/USD',
+      refreshIntervalMs: 15 * 60 * 1000,
+      spreadPercent: 0.005,
+      multiplierByCode: {}
+    };
+
+    let liveStatusText = 'Connecting...';
+    let lastLiveUpdate = '';
+
+    function updateLiveBadgeUI() {
+      const badge = document.querySelector('[data-i18n="liveMarket"]');
+      if (!badge) return;
+      badge.textContent = lastLiveUpdate
+        ? `LIVE • ${lastLiveUpdate}`
+        : liveStatusText;
+    }
+
+    async function fetchLiveRates() {
+      if (!LIVE_CONFIG.enabled) {
+        liveStatusText = 'STATIC RATES';
+        updateLiveBadgeUI();
+        renderBoard();
+        return;
+      }
+
+      try {
+        liveStatusText = 'SYNCING...';
+        updateLiveBadgeUI();
+
+        const res = await fetch(LIVE_CONFIG.apiUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (data && data.result === 'success' && data.rates) {
+          CURRENCIES.forEach(c => {
+            const apiRate = data.rates[c.code];
+            if (typeof apiRate === 'number' && isFinite(apiRate) && apiRate > 0) {
+              const mult = LIVE_CONFIG.multiplierByCode[c.code] ?? 100;
+              const midRate = apiRate * mult;
+              const prevSell = c.sell;
+              const rawSell = midRate * (1 + LIVE_CONFIG.spreadPercent);
+              const rawBuy = midRate * (1 - LIVE_CONFIG.spreadPercent);
+
+              const decimals = midRate >= 1000 ? 0 : midRate >= 10 ? 2 : 4;
+              const factor = Math.pow(10, decimals);
+              const nextSell = Math.round(rawSell * factor) / factor;
+              const nextBuy = Math.round(rawBuy * factor) / factor;
+
+              if (nextSell > prevSell) c.trend = 'up';
+              else if (nextSell < prevSell) c.trend = 'down';
+              else c.trend = 'flat';
+
+              c.sell = nextSell;
+              c.buy = nextBuy;
+            }
+          });
+
+          const now = new Date();
+          lastLiveUpdate = now.toTimeString().slice(0, 8);
+          updateLiveBadgeUI();
+          playChime();
+          renderBoard();
+        } else {
+          throw new Error('Unexpected API response');
+        }
+      } catch (err) {
+        liveStatusText = 'FALLBACK RATES';
+        updateLiveBadgeUI();
+        renderBoard();
+      }
+    }
+
+    // =========================================================================
+    // FLOATING WHATSAPP DIRECT MESSAGE (+964 750 365 4949)
+    // =========================================================================
+    const WHATSAPP_PHONE = '9647503654949';
+
+    function toggleWaPopover() {
+      const pop = document.getElementById('waPopover');
+      if (!pop) return;
+      const isHidden = pop.classList.contains('hidden');
+      if (isHidden) {
+        pop.classList.remove('hidden');
+        pop.classList.add('flex');
+        document.getElementById('waMessageInput')?.focus();
+      } else {
+        pop.classList.add('hidden');
+        pop.classList.remove('flex');
+      }
+    }
+
+    function sendWhatsAppMessage() {
+      const input = document.getElementById('waMessageInput');
+      const text = (input ? input.value : '').trim();
+      const url = text
+        ? `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/${WHATSAPP_PHONE}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    // =========================================================================
+    // ADMIN LOGIN & MANUAL EXCHANGE RATE OVERRIDE (Firebase + localStorage)
+    // =========================================================================
+    const FIREBASE_DB_URL = 'https://jimaexchange-default-rtdb.firebaseio.com';
+    const ADMIN_PIN_STORAGE_KEY = 'jima_admin_pin_v1';
+    const ADMIN_SESSION_STORAGE_KEY = 'jima_admin_session_v1';
+    const MANUAL_RATES_STORAGE_KEY = 'jima_manual_rates_v1';
+    const ADMIN_PIN_DEFAULT = '1234';
+
+    let isAdminLoggedIn = false;
+    let manualOverrideActive = false;
+
+    function getAdminPin() {
+      return localStorage.getItem(ADMIN_PIN_STORAGE_KEY) || ADMIN_PIN_DEFAULT;
+    }
+
+    function applyManualRateObject(saved) {
+      if (!saved || typeof saved !== 'object') return false;
+
+      let appliedAny = false;
+      CURRENCIES.forEach(c => {
+        const entry = saved[c.code];
+        if (entry && typeof entry.sell === 'number' && typeof entry.buy === 'number') {
+          if (entry.sell > c.sell) c.trend = 'up';
+          else if (entry.sell < c.sell) c.trend = 'down';
+          c.sell = entry.sell;
+          c.buy = entry.buy;
+          appliedAny = true;
+        }
+      });
+
+      if (appliedAny) {
+        manualOverrideActive = true;
+        LIVE_CONFIG.enabled = false;
+        liveStatusText = 'MANUAL RATES';
+        lastLiveUpdate = '';
+        updateLiveBadgeUI();
+      }
+      return appliedAny;
+    }
+
+    function applySavedManualRates() {
+      try {
+        const raw = localStorage.getItem(MANUAL_RATES_STORAGE_KEY);
+        if (!raw) return false;
+        return applyManualRateObject(JSON.parse(raw));
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function fetchSharedRates() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/manualRates.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const saved = await res.json();
+        const applied = applyManualRateObject(saved);
+        if (applied) {
+          localStorage.setItem(MANUAL_RATES_STORAGE_KEY, JSON.stringify(saved));
+          renderBoard();
+        }
+        return applied;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function updateAdminButtonUI() {
+      const icon = document.getElementById('adminBtnIcon');
+      const text = document.getElementById('adminBtnText');
+      if (!icon || !text) return;
+      if (isAdminLoggedIn) {
+        icon.textContent = '🔓';
+        text.textContent = 'Edit Rates';
+      } else {
+        icon.textContent = '🔐';
+        text.textContent = 'Admin';
+      }
+    }
+
+    function openAdminModal() {
+      const backdrop = document.getElementById('adminModalBackdrop');
+      const loginView = document.getElementById('adminLoginView');
+      const editorView = document.getElementById('adminEditorView');
+      const errEl = document.getElementById('adminLoginError');
+      const passInput = document.getElementById('adminPassInput');
+      if (!backdrop) return;
+
+      backdrop.classList.remove('hidden');
+      if (errEl) errEl.classList.add('hidden');
+
+      if (isAdminLoggedIn) {
+        loginView.classList.add('hidden');
+        editorView.classList.remove('hidden');
+        renderAdminRateRows();
+      } else {
+        editorView.classList.add('hidden');
+        loginView.classList.remove('hidden');
+        if (passInput) {
+          passInput.value = '';
+          setTimeout(() => passInput.focus(), 50);
+        }
+      }
+    }
+
+    function closeAdminModal() {
+      const backdrop = document.getElementById('adminModalBackdrop');
+      if (backdrop) backdrop.classList.add('hidden');
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target && e.target.id === 'adminModalBackdrop') {
+        closeAdminModal();
+      }
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const input = document.getElementById('adminPassInput');
+      const errEl = document.getElementById('adminLoginError');
+      const entered = (input ? input.value : '').trim();
+
+      if (entered === getAdminPin()) {
+        isAdminLoggedIn = true;
+        sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, '1');
+        updateAdminButtonUI();
+        if (errEl) errEl.classList.add('hidden');
+        document.getElementById('adminLoginView').classList.add('hidden');
+        document.getElementById('adminEditorView').classList.remove('hidden');
+        renderAdminRateRows();
+      } else if (errEl) {
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+      updateAdminButtonUI();
+      closeAdminModal();
+      showToast('Admin locked');
+    }
+
+    function renderAdminRateRows() {
+      const container = document.getElementById('adminRateRows');
+      if (!container) return;
+
+      container.innerHTML = CURRENCIES.map(c => `
+        <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-slate-900/50 border border-slate-500/20">
+          <div class="col-span-4 sm:col-span-5">
+            <div class="text-xs sm:text-sm font-extrabold">${c.code}</div>
+            <div class="text-[11px] opacity-70 truncate arabic-text">${c.nameEn} • ${c.nameKu}</div>
+          </div>
+          <div class="col-span-4 sm:col-span-3">
+            <label class="block text-[10px] uppercase opacity-65 mb-0.5">Sell</label>
+            <input type="number" step="any" data-admin-code="${c.code}" data-admin-side="sell" value="${c.sell}" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950/70 border border-sky-400/30 text-xs sm:text-sm font-bold mono-num focus:outline-none focus:border-sky-400" />
+          </div>
+          <div class="col-span-4 sm:col-span-4">
+            <label class="block text-[10px] uppercase opacity-65 mb-0.5">Buy</label>
+            <input type="number" step="any" data-admin-code="${c.code}" data-admin-side="buy" value="${c.buy}" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950/70 border border-amber-400/30 text-xs sm:text-sm font-bold mono-num focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveManualRates() {
+      const inputs = document.querySelectorAll('#adminRateRows input[data-admin-code]');
+      const draftByCode = {};
+
+      inputs.forEach(inp => {
+        const code = inp.getAttribute('data-admin-code');
+        const side = inp.getAttribute('data-admin-side');
+        const num = parseFloat(inp.value);
+        if (!draftByCode[code]) draftByCode[code] = {};
+        if (!isNaN(num) && isFinite(num)) {
+          draftByCode[code][side] = num;
+        }
+      });
+
+      const toPersist = {};
+      CURRENCIES.forEach(c => {
+        const pair = draftByCode[c.code];
+        if (pair && typeof pair.sell === 'number' && typeof pair.buy === 'number') {
+          if (pair.sell > c.sell) c.trend = 'up';
+          else if (pair.sell < c.sell) c.trend = 'down';
+          c.sell = pair.sell;
+          c.buy = pair.buy;
+          toPersist[c.code] = { sell: pair.sell, buy: pair.buy };
+        }
+      });
+
+      localStorage.setItem(MANUAL_RATES_STORAGE_KEY, JSON.stringify(toPersist));
+      manualOverrideActive = true;
+      LIVE_CONFIG.enabled = false;
+      liveStatusText = 'MANUAL RATES';
+      lastLiveUpdate = '';
+      updateLiveBadgeUI();
+      renderBoard();
+      closeAdminModal();
+
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/manualRates.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(toPersist)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast('Rates published to everyone!');
+      } catch (e) {
+        showToast('Saved locally (Firebase sync failed)');
+      }
+    }
+
+    async function resetManualRatesToApi() {
+      localStorage.removeItem(MANUAL_RATES_STORAGE_KEY);
+      manualOverrideActive = false;
+      LIVE_CONFIG.enabled = true;
+      closeAdminModal();
+
+      try {
+        await fetch(`${FIREBASE_DB_URL}/manualRates.json`, { method: 'DELETE' });
+        showToast('Re-enabled Live API sync for everyone');
+      } catch (e) {
+        showToast('Re-enabled Live API sync locally');
+      }
+      fetchLiveRates();
+    }
+
+    function saveNewAdminPin() {
+      const inp = document.getElementById('newAdminPinInput');
+      const nextPin = (inp ? inp.value : '').trim();
+      if (!nextPin) {
+        showToast('Enter a new PIN first');
+        return;
+      }
+      localStorage.setItem(ADMIN_PIN_STORAGE_KEY, nextPin);
+      if (inp) inp.value = '';
+      showToast('Admin PIN updated in this browser');
+    }
+
+    // =========================================================================
+    // PAYMENT & REMITTANCE CONVEYOR BELT
+    // =========================================================================
+    const BELT_SERVICES = [
+      { name: 'QI Card', image: 'logo/qi.png' },
+      { name: 'FIB', image: 'logo/FIB.jpeg' },
+      { name: 'Neo', image: 'logo/neo.png' },
+      { name: 'Zain Cash', image: 'logo/zain.jpeg' },
+      { name: 'Fast pay', image: 'logo/fast.jpeg' },
+      { name: 'Nasswallet', image: 'logo/nass.jpeg' },
+      { name: 'Quick pay', image: 'logo/quick.jpeg' },
+      { name: 'Asia pay', image: 'logo/asia.jpeg' },
+      { name: 'Vodafone Cash', image: 'logo/vodafone.jpeg' },
+      { name: 'Westrenuion', image: 'logo/west.jpeg' },
+      { name: 'Dubai rmet', image: 'logo/dubai.jpeg' },
+      { name: 'Ali pay', image: 'logo/ali.jpeg' }
+    ];
+
+    function renderServiceBelt() {
+      const track = document.getElementById('serviceBeltTrack');
+      if (!track) return;
+
+      const buildItem = (item) => {
+        const hasImg = item.image && item.image.trim() !== '';
+        const initials = item.name
+          .split(/\s+/)
+          .map(w => w[0] || '')
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
+
+        const mediaHtml = hasImg
+          ? `<img src="${item.image}" alt="${item.name}" />`
+          : `<span>${initials}</span>`;
+
+        return `
+          <div class="belt-pill">
+            <span class="belt-icon-slot">${mediaHtml}</span>
+            <span class="text-base sm:text-lg font-extrabold">${item.name}</span>
+          </div>
+        `;
+      };
+
+      const singleSet = BELT_SERVICES.map(buildItem).join('');
+      track.innerHTML = singleSet + singleSet;
+    }
+
+    // Initialize
+    isAdminLoggedIn = sessionStorage.getItem(ADMIN_SESSION_STORAGE_KEY) === '1';
+    updateAdminButtonUI();
+
+    setInterval(updateClock, 1000);
+    updateClock();
+    renderBrand();
+    renderServiceBelt();
+
+    (async function initRates() {
+      const hasLocal = applySavedManualRates();
+      if (hasLocal) renderBoard();
+
+      const hasShared = await fetchSharedRates();
+      if (!hasShared && !hasLocal) {
+        fetchLiveRates();
+      }
+    })();
+
+    setInterval(() => {
+      if (!manualOverrideActive && LIVE_CONFIG.enabled) {
+        fetchLiveRates();
+      }
+    }, LIVE_CONFIG.refreshIntervalMs);
+  </script>
+</body>
+</html>
